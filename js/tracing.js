@@ -81,6 +81,60 @@
       return { closed: false, valid: true };
     },
 
+    undoLastPoint() {
+      if (this.isClosed || this.points.length === 0) return;
+      this.points.pop();
+      this.lastError = "";
+      this.recalculateArea();
+    },
+
+    hasDuplicateEdges() {
+      const edgeSet = new Set();
+      const n = this.points.length;
+      const segCount = this.isClosed ? n : n - 1;
+      for (let i = 0; i < segCount; i++) {
+        const a = this.points[i];
+        const b = this.points[(i + 1) % n];
+        const k1 = `${Math.round(a.x)},${Math.round(a.y)}-${Math.round(b.x)},${Math.round(b.y)}`;
+        const k2 = `${Math.round(b.x)},${Math.round(b.y)}-${Math.round(a.x)},${Math.round(a.y)}`;
+        if (edgeSet.has(k1) || edgeSet.has(k2)) return true;
+        edgeSet.add(k1);
+      }
+      return false;
+    },
+
+    hasSelfIntersection() {
+      const n = this.points.length;
+      const segCount = this.isClosed ? n : n - 1;
+      for (let i = 0; i < segCount; i++) {
+        const a1 = this.points[i];
+        const a2 = this.points[(i + 1) % n];
+        for (let j = i + 2; j < segCount; j++) {
+          if (i === 0 && j === segCount - 1 && this.isClosed) continue;
+          const b1 = this.points[j];
+          const b2 = this.points[(j + 1) % n];
+          if (this.segmentsIntersect(a1, a2, b1, b2)) return true;
+        }
+      }
+      return false;
+    },
+
+    validateBoundary() {
+      if (!this.isClosed) {
+        return { valid: false, reason: "Incomplete boundary: return to the start vertex to close." };
+      }
+      if (this.points.length < 4) {
+        return { valid: false, reason: "Insufficient segments: at least 4 vertices are required." };
+      }
+      if (this.hasDuplicateEdges()) {
+        return { valid: false, reason: "Invalid boundary: duplicate edges detected." };
+      }
+      if (this.hasSelfIntersection()) {
+        return { valid: false, reason: "Invalid boundary: path intersects itself." };
+      }
+      return { valid: true, reason: "Valid closed territory!" };
+    },
+
     recalculateArea() {
       if (this.points.length < 3) {
         this.measuredArea = 0;

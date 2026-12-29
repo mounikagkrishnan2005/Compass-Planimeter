@@ -32,6 +32,12 @@
   }
 
   function evaluateClaim() {
+    const validation = CP.Tracing.validateBoundary();
+    if (!validation.valid) {
+      triggerEndState("LOST", `${validation.reason} Press R to retry.`);
+      return;
+    }
+
     const level = CP.LEVELS[CP.STATE.currentLevelIndex];
     CP.Grid.updateEnclosedCells((x, y) => CP.Tracing.isPointInside(x, y));
     const diff = Math.abs(CP.Tracing.measuredArea - level.targetArea);

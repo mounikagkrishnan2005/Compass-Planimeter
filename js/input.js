@@ -104,6 +104,9 @@
         } else if (key === "escape") {
           // Escape: Tracing cancellation control
           CP.Tracing.reset();
+        } else if (key === "backspace" || key === "z") {
+          // Undo last trace point to correct invalid path
+          CP.Tracing.undoLastPoint();
         } else if (key === "f") {
           CP.Planimeter.lockAzimuth();
         } else if (key === "[") {
