@@ -45,7 +45,9 @@ window.CompassPlanimeter = window.CompassPlanimeter || {};
       targetArea: 20.0,
       tolerance: 0.8,
       tempEnabled: true,
-      storms: [],
+      storms: [
+        { x: 300, y: 240, radius: 110, vx: 28, vy: 16, declinationDeg: 14, duration: 999 }
+      ],
       harbors: [
         { id: "H1", gx: 7, gy: 7, targetArea: 12.0 },
         { id: "H2", gx: 16, gy: 9, targetArea: 12.0 }

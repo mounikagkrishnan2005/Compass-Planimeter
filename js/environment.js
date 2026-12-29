@@ -16,7 +16,13 @@
       this.tempEnabled = !!level.tempEnabled;
       this.phase = "NEUTRAL";
       this.phaseRemainingSec = this.phaseDurationSec;
-      this.storms = (level.storms || []).map((s) => ({ ...s }));
+      this.storms = (level.storms || []).map((s) => ({
+        ...s,
+        speed: Math.hypot(s.vx, s.vy),
+        rotationAngle: 0,
+        affectedCells: [],
+        remainingDuration: s.duration || 999
+      }));
     },
 
     update(dt, elapsedTime) {
@@ -44,8 +50,11 @@
         this.phaseRemainingSec = 0;
       }
 
-      const { CANVAS_WIDTH, CANVAS_HEIGHT } = CP.CONFIG;
+      const { CANVAS_WIDTH, CANVAS_HEIGHT, GRID_SIZE } = CP.CONFIG;
       this.storms.forEach((storm) => {
+        if (storm.remainingDuration <= 0) return;
+        storm.remainingDuration = Math.max(0, storm.remainingDuration - dt);
+        storm.rotationAngle += dt * 1.4;
         storm.x += storm.vx * dt;
         storm.y += storm.vy * dt;
 
@@ -54,6 +63,22 @@
         }
         if (storm.y - storm.radius < 0 || storm.y + storm.radius > CANVAS_HEIGHT) {
           storm.vy *= -1;
+        }
+
+        // Track affected grid cells
+        storm.affectedCells = [];
+        const minCol = Math.max(0, Math.floor((storm.x - storm.radius) / GRID_SIZE));
+        const maxCol = Math.min(CP.Grid.cols - 1, Math.floor((storm.x + storm.radius) / GRID_SIZE));
+        const minRow = Math.max(0, Math.floor((storm.y - storm.radius) / GRID_SIZE));
+        const maxRow = Math.min(CP.Grid.rows - 1, Math.floor((storm.y + storm.radius) / GRID_SIZE));
+        for (let r = minRow; r <= maxRow; r++) {
+          for (let c = minCol; c <= maxCol; c++) {
+            const cx = c * GRID_SIZE + GRID_SIZE * 0.5;
+            const cy = r * GRID_SIZE + GRID_SIZE * 0.5;
+            if (Math.hypot(cx - storm.x, cy - storm.y) <= storm.radius) {
+              storm.affectedCells.push({ col: c, row: r });
+            }
+          }
         }
       });
     },
@@ -89,7 +114,12 @@
 
     render(ctx) {
       ctx.save();
+      const pulse = 0.5 + 0.5 * Math.sin(CP.STATE.elapsedTime * 5);
+
       this.storms.forEach((storm) => {
+        if (storm.remainingDuration <= 0) return;
+
+        // Translucent cloud layer
         const grad = ctx.createRadialGradient(
           storm.x,
           storm.y,
@@ -98,18 +128,35 @@
           storm.y,
           storm.radius
         );
-        grad.addColorStop(0, "rgba(47, 93, 98, 0.35)");
-        grad.addColorStop(1, "rgba(47, 93, 98, 0.04)");
+        grad.addColorStop(0, "rgba(47, 93, 98, 0.38)");
+        grad.addColorStop(0.7, "rgba(47, 93, 98, 0.18)");
+        grad.addColorStop(1, "rgba(47, 93, 98, 0.02)");
 
         ctx.fillStyle = grad;
         ctx.beginPath();
         ctx.arc(storm.x, storm.y, storm.radius, 0, Math.PI * 2);
         ctx.fill();
 
-        ctx.strokeStyle = "rgba(47, 93, 98, 0.55)";
-        ctx.setLineDash([6, 6]);
-        ctx.lineWidth = 1.5;
+        // Animated warning zone ring
+        ctx.strokeStyle = `rgba(158, 42, 43, ${0.35 + pulse * 0.35})`;
+        ctx.setLineDash([8, 6]);
+        ctx.lineWidth = 2;
         ctx.stroke();
+        ctx.setLineDash([]);
+
+        // Rotating wind patterns & compass disturbance arcs
+        ctx.save();
+        ctx.translate(storm.x, storm.y);
+        ctx.rotate(storm.rotationAngle);
+        ctx.strokeStyle = "rgba(47, 93, 98, 0.45)";
+        ctx.lineWidth = 1.5;
+        for (let i = 0; i < 4; i++) {
+          const a = (i * Math.PI) / 2;
+          ctx.beginPath();
+          ctx.arc(0, 0, storm.radius * 0.55, a, a + 0.9);
+          ctx.stroke();
+        }
+        ctx.restore();
       });
       ctx.restore();
     }
