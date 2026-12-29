@@ -33,6 +33,7 @@
 
   function evaluateClaim() {
     const level = CP.LEVELS[CP.STATE.currentLevelIndex];
+    CP.Grid.updateEnclosedCells((x, y) => CP.Tracing.isPointInside(x, y));
     const diff = Math.abs(CP.Tracing.measuredArea - level.targetArea);
 
     const allHarborsIncluded = CP.Grid.harbors.every((h) => {
@@ -139,6 +140,7 @@
 
     CP.STATE.elapsedTime += dt;
     CP.Environment.update(dt, CP.STATE.elapsedTime);
+    CP.Grid.updateDynamicHazards(CP.Environment);
     if (CP.Tracing.points.length >= 3) {
       CP.Tracing.recalculateArea();
     }

@@ -4,6 +4,7 @@
   CP.Grid = {
     cols: 0,
     rows: 0,
+    cells: [], // 2D array: cells[row][col]
     harbors: [],
     reefs: [],
     buoys: [],
@@ -15,6 +16,60 @@
       this.harbors = level.harbors.map((h) => ({ ...h }));
       this.reefs = level.reefs.map((r) => ({ ...r }));
       this.buoys = level.buoys.map((b) => ({ ...b }));
+
+      this.cells = [];
+      for (let row = 0; row < this.rows; row++) {
+        const rowArr = [];
+        for (let col = 0; col < this.cols; col++) {
+          rowArr.push({
+            row,
+            col,
+            x: col * GRID_SIZE,
+            y: row * GRID_SIZE,
+            occupied: false,
+            owner: "neutral", // 'neutral' | 'player' | 'contested'
+            hazard: "none", // 'none' | 'reef' | 'buoy' | 'storm'
+            baseHazard: "none"
+          });
+        }
+        this.cells.push(rowArr);
+      }
+
+      this.harbors.forEach((h) => {
+        const cell = this.getCell(h.gx, h.gy);
+        if (cell) {
+          cell.occupied = true;
+        }
+      });
+
+      this.reefs.forEach((r) => {
+        const cell = this.getCell(r.gx, r.gy);
+        if (cell) {
+          cell.occupied = true;
+          cell.hazard = "reef";
+          cell.baseHazard = "reef";
+        }
+      });
+
+      this.buoys.forEach((b) => {
+        const cell = this.getCell(b.gx, b.gy);
+        if (cell) {
+          cell.occupied = true;
+          cell.owner = "contested";
+          cell.hazard = "buoy";
+          cell.baseHazard = "buoy";
+        }
+      });
+    },
+
+    getCell(col, row) {
+      if (row < 0 || row >= this.rows || col < 0 || col >= this.cols) return null;
+      return this.cells[row][col];
+    },
+
+    getCellAtPixel(px, py) {
+      const { col, row } = this.pixelToGrid(px, py);
+      return this.getCell(col, row);
     },
 
     gridToPixel(gx, gy) {
@@ -24,15 +79,14 @@
 
     pixelToGrid(px, py) {
       const s = CP.CONFIG.GRID_SIZE;
-      return {
-        gx: Math.round(px / s),
-        gy: Math.round(py / s)
-      };
+      const col = Math.max(0, Math.min(this.cols - 1, Math.round(px / s)));
+      const row = Math.max(0, Math.min(this.rows - 1, Math.round(py / s)));
+      return { gx: col, gy: row, col, row };
     },
 
     snapToVertex(px, py) {
       const g = this.pixelToGrid(px, py);
-      return this.gridToPixel(g.gx, g.gy);
+      return this.gridToPixel(g.col, g.row);
     },
 
     isReefAtPixel(px, py) {
@@ -43,11 +97,59 @@
       });
     },
 
+    isHazardAt(col, row) {
+      const cell = this.getCell(col, row);
+      return cell ? cell.hazard !== "none" : false;
+    },
+
+    updateDynamicHazards(environment) {
+      const s = CP.CONFIG.GRID_SIZE;
+      for (let row = 0; row < this.rows; row++) {
+        for (let col = 0; col < this.cols; col++) {
+          const cell = this.cells[row][col];
+          if (cell.baseHazard !== "none") {
+            cell.hazard = cell.baseHazard;
+            continue;
+          }
+          const decl = environment.getDeclinationAt(cell.x + s * 0.5, cell.y + s * 0.5);
+          cell.hazard = Math.abs(decl) > 1.0 ? "storm" : "none";
+        }
+      }
+    },
+
+    updateEnclosedCells(isPointInsideFn) {
+      const s = CP.CONFIG.GRID_SIZE;
+      for (let row = 0; row < this.rows; row++) {
+        for (let col = 0; col < this.cols; col++) {
+          const cell = this.cells[row][col];
+          const cx = cell.x + s * 0.5;
+          const cy = cell.y + s * 0.5;
+          if (isPointInsideFn(cx, cy) && cell.owner !== "contested") {
+            cell.owner = "player";
+          } else if (cell.owner === "player") {
+            cell.owner = "neutral";
+          }
+        }
+      }
+    },
+
     render(ctx) {
       const { CANVAS_WIDTH, CANVAS_HEIGHT, GRID_SIZE } = CP.CONFIG;
 
-      // Rhumb-line coordinate grid
       ctx.save();
+
+      // Highlight enclosed player territory cells
+      for (let row = 0; row < this.rows; row++) {
+        for (let col = 0; col < this.cols; col++) {
+          const cell = this.cells[row][col];
+          if (cell.owner === "player") {
+            ctx.fillStyle = "rgba(45, 106, 79, 0.14)";
+            ctx.fillRect(cell.x, cell.y, GRID_SIZE, GRID_SIZE);
+          }
+        }
+      }
+
+      // Rhumb-line coordinate grid
       ctx.strokeStyle = "rgba(92, 75, 59, 0.22)";
       ctx.lineWidth = 1;
 
