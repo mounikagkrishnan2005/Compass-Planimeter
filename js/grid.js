@@ -13,7 +13,11 @@
       const { CANVAS_WIDTH, CANVAS_HEIGHT, GRID_SIZE } = CP.CONFIG;
       this.cols = Math.floor(CANVAS_WIDTH / GRID_SIZE);
       this.rows = Math.floor(CANVAS_HEIGHT / GRID_SIZE);
-      this.harbors = level.harbors.map((h) => ({ ...h }));
+      this.harbors = level.harbors.map((h) => ({
+        ...h,
+        enclosed: false,
+        completed: false
+      }));
       this.reefs = level.reefs.map((r) => ({ ...r }));
       this.buoys = level.buoys.map((b) => ({ ...b }));
 
@@ -169,13 +173,19 @@
       // Render Territory Units: Harbors (must include)
       this.harbors.forEach((h) => {
         const p = this.gridToPixel(h.gx, h.gy);
-        ctx.fillStyle = "#2d6a4f";
+        ctx.fillStyle = h.completed ? "#1b4332" : "#2d6a4f";
         ctx.beginPath();
-        ctx.arc(p.x, p.y, 9, 0, Math.PI * 2);
+        ctx.arc(p.x, p.y, 10, 0, Math.PI * 2);
         ctx.fill();
-        ctx.strokeStyle = "#1b4332";
+        ctx.strokeStyle = h.completed ? "#d4af37" : "#1b4332";
         ctx.lineWidth = 2;
         ctx.stroke();
+
+        ctx.fillStyle = "#f4ebd9";
+        ctx.font = "bold 9px Georgia, serif";
+        ctx.textAlign = "center";
+        ctx.textBaseline = "middle";
+        ctx.fillText(h.completed ? "✓" : h.id, p.x, p.y);
       });
 
       // Render Reefs (impassable)

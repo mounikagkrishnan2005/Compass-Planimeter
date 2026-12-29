@@ -34,7 +34,9 @@ window.CompassPlanimeter = window.CompassPlanimeter || {};
       tolerance: 1.5,
       tempEnabled: false,
       storms: [],
-      harbors: [{ gx: 12, gy: 8 }],
+      harbors: [
+        { id: "H1", gx: 12, gy: 8, targetArea: 16.0 }
+      ],
       reefs: [{ gx: 8, gy: 6 }],
       buoys: [{ gx: 16, gy: 10 }]
     },
@@ -44,7 +46,10 @@ window.CompassPlanimeter = window.CompassPlanimeter || {};
       tolerance: 0.8,
       tempEnabled: true,
       storms: [],
-      harbors: [{ gx: 11, gy: 7 }, { gx: 13, gy: 9 }],
+      harbors: [
+        { id: "H1", gx: 7, gy: 7, targetArea: 12.0 },
+        { id: "H2", gx: 16, gy: 9, targetArea: 12.0 }
+      ],
       reefs: [{ gx: 9, gy: 9 }],
       buoys: [{ gx: 15, gy: 6 }]
     },
@@ -56,7 +61,10 @@ window.CompassPlanimeter = window.CompassPlanimeter || {};
       storms: [
         { x: 480, y: 320, radius: 130, vx: 22, vy: 14, declinationDeg: 18 }
       ],
-      harbors: [{ gx: 10, gy: 8 }, { gx: 14, gy: 8 }],
+      harbors: [
+        { id: "H1", gx: 9, gy: 7, targetArea: 12.0 },
+        { id: "H2", gx: 15, gy: 9, targetArea: 12.0 }
+      ],
       reefs: [{ gx: 12, gy: 5 }, { gx: 12, gy: 11 }],
       buoys: [{ gx: 7, gy: 8 }]
     }
