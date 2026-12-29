@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Compass Planimeter</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <div id="game-container">
+    <header id="hud-top">
+      <div class="hud-group">
+        <span class="hud-label">CHART</span>
+        <span id="hud-level" class="hud-value">I: Port Brass</span>
+      </div>
+      <div class="hud-group">
+        <span class="hud-label">TARGET AREA</span>
+        <span id="hud-target-area" class="hud-value">16.00 sq</span>
+      </div>
+      <div class="hud-group">
+        <span class="hud-label">MEASURED</span>
+        <span id="hud-measured-area" class="hud-value">0.00 sq</span>
+      </div>
+      <div class="hud-group">
+        <span class="hud-label">TEMP</span>
+        <span id="hud-temp" class="hud-value">20.0°C (1.00x)</span>
+      </div>
+      <div class="hud-group">
+        <span class="hud-label">VERNIER</span>
+        <span id="hud-vernier" class="hud-value">0.0°C</span>
+      </div>
+      <div class="hud-group">
+        <span class="hud-label">PINS</span>
+        <span id="hud-pins" class="hud-value">3</span>
+      </div>
+    </header>
+
+    <main id="canvas-wrapper">
+      <canvas id="game-canvas" width="960" height="640"></canvas>
+      <div id="status-banner" class="hidden"></div>
+    </main>
+
+    <footer id="hud-bottom">
+      <div class="controls-hint">
+        <span><strong>Left-Click:</strong> Place Pole / Trace</span>
+        <span><strong>Right-Click:</strong> Clamp Wheel</span>
+        <span><strong>Q / E:</strong> Vernier Dial</span>
+        <span><strong>Space:</strong> Lock Azimuth</span>
+        <span><strong>R:</strong> Reset Trace</span>
+        <span><strong>Tab:</strong> Overlays</span>
+      </div>
+    </footer>
+  </div>
+
+  <script defer src="js/config.js"></script>
+  <script defer src="js/grid.js"></script>
+  <script defer src="js/environment.js"></script>
+  <script defer src="js/tracing.js"></script>
+  <script defer src="js/planimeter.js"></script>
+  <script defer src="js/main.js"></script>
+</body>
+</html>
