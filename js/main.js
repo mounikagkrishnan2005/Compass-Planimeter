@@ -11,6 +11,10 @@
   const hudVernier = document.getElementById("hud-vernier");
   const hudPins = document.getElementById("hud-pins");
   const statusBanner = document.getElementById("status-banner");
+  const btnReset = document.getElementById("btn-reset");
+  if (btnReset) {
+    btnReset.addEventListener("click", () => loadLevel(CP.STATE.currentLevelIndex));
+  }
 
   let lastTime = performance.now();
 
