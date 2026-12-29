@@ -5,22 +5,43 @@
     currentTempC: CP.CONFIG.BASE_TEMP_C,
     vernierOffsetC: 0.0,
     tempEnabled: false,
+    phase: "NEUTRAL", // 'EXPANSION' | 'NEUTRAL' | 'CONTRACTION'
+    phaseDurationSec: 10.0,
+    phaseRemainingSec: 10.0,
     storms: [],
 
     init(level) {
       this.currentTempC = CP.CONFIG.BASE_TEMP_C;
       this.vernierOffsetC = 0.0;
       this.tempEnabled = !!level.tempEnabled;
+      this.phase = "NEUTRAL";
+      this.phaseRemainingSec = this.phaseDurationSec;
       this.storms = (level.storms || []).map((s) => ({ ...s }));
     },
 
     update(dt, elapsedTime) {
       if (this.tempEnabled) {
+        const cycleLen = this.phaseDurationSec * 4; // Neutral -> Expansion -> Neutral -> Contraction
+        const tInCycle = elapsedTime % cycleLen;
+        const phaseIndex = Math.floor(tInCycle / this.phaseDurationSec);
+        this.phaseRemainingSec = this.phaseDurationSec - (tInCycle % this.phaseDurationSec);
+
+        if (phaseIndex === 0 || phaseIndex === 2) {
+          this.phase = "NEUTRAL";
+        } else if (phaseIndex === 1) {
+          this.phase = "EXPANSION";
+        } else {
+          this.phase = "CONTRACTION";
+        }
+
+        // Smooth predictable temperature curve
         this.currentTempC =
           CP.CONFIG.BASE_TEMP_C +
-          CP.CONFIG.TEMP_AMPLITUDE_C * Math.sin(elapsedTime * CP.CONFIG.TEMP_CYCLE_SPEED);
+          CP.CONFIG.TEMP_AMPLITUDE_C * Math.sin((elapsedTime / cycleLen) * Math.PI * 2 - Math.PI / 2 + Math.PI / 2);
       } else {
         this.currentTempC = CP.CONFIG.BASE_TEMP_C;
+        this.phase = "NEUTRAL";
+        this.phaseRemainingSec = 0;
       }
 
       const { CANVAS_WIDTH, CANVAS_HEIGHT } = CP.CONFIG;

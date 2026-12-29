@@ -118,8 +118,11 @@
 
   function updateHUD() {
     const scale = CP.Environment.getThermalScaleFactor();
+    const phaseInfo = CP.Environment.tempEnabled
+      ? `${CP.Environment.phase} ${CP.Environment.phaseRemainingSec.toFixed(0)}s`
+      : "STEADY";
     hudMeasuredArea.textContent = `${CP.Tracing.measuredArea.toFixed(2)} sq`;
-    hudTemp.textContent = `${CP.Environment.currentTempC.toFixed(1)}°C (${scale.toFixed(2)}x)`;
+    hudTemp.textContent = `${CP.Environment.currentTempC.toFixed(1)}°C (${scale.toFixed(2)}x) • ${phaseInfo}`;
     hudVernier.textContent = `${CP.Environment.vernierOffsetC >= 0 ? "+" : ""}${CP.Environment.vernierOffsetC.toFixed(1)}°C`;
     hudPins.textContent = `${CP.Planimeter.brassPins}${CP.Planimeter.azimuthLocked ? " (LOCKED)" : ""}`;
   }
