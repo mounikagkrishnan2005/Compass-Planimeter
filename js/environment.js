@@ -67,6 +67,11 @@
       return 1.0 + effectiveDeltaT * CP.CONFIG.THERMAL_EXPANSION_COEFF;
     },
 
+    getEffectiveTargetArea(node, fallbackArea) {
+      const base = node && node.targetArea ? node.targetArea : fallbackArea;
+      return this.phase === "EXPANSION" ? base + 2.0 : base;
+    },
+
     getDeclinationAt(px, py) {
       let totalDeg = 0;
       this.storms.forEach((storm) => {

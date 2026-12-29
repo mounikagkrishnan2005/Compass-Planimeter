@@ -171,13 +171,33 @@
       }
 
       // Render Territory Units: Harbors (must include)
+      const isExpanding = CP.Environment.phase === "EXPANSION";
+      const pulse = 0.5 + 0.5 * Math.sin(CP.STATE.elapsedTime * 4);
+
       this.harbors.forEach((h) => {
         const p = this.gridToPixel(h.gx, h.gy);
-        ctx.fillStyle = h.completed ? "#1b4332" : "#2d6a4f";
+
+        // Warm-colored animated boundary preview during Expansion phase
+        if (isExpanding && !h.completed) {
+          const previewSize = GRID_SIZE * (2.2 + pulse * 0.15);
+          ctx.save();
+          ctx.strokeStyle = `rgba(217, 119, 6, ${0.45 + pulse * 0.35})`;
+          ctx.lineWidth = 2;
+          ctx.setLineDash([6, 4]);
+          ctx.strokeRect(
+            p.x - previewSize * 0.5,
+            p.y - previewSize * 0.5,
+            previewSize,
+            previewSize
+          );
+          ctx.restore();
+        }
+
+        ctx.fillStyle = h.completed ? "#1b4332" : isExpanding ? "#d97706" : "#2d6a4f";
         ctx.beginPath();
         ctx.arc(p.x, p.y, 10, 0, Math.PI * 2);
         ctx.fill();
-        ctx.strokeStyle = h.completed ? "#d4af37" : "#1b4332";
+        ctx.strokeStyle = h.completed ? "#d4af37" : isExpanding ? "#92400e" : "#1b4332";
         ctx.lineWidth = 2;
         ctx.stroke();
 

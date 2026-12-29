@@ -77,7 +77,7 @@
     }
 
     const targetNode = enclosedHarbors[0];
-    const targetArea = targetNode.targetArea || level.targetArea;
+    const targetArea = CP.Environment.getEffectiveTargetArea(targetNode, level.targetArea);
     const diff = measured - targetArea;
 
     if (diff > level.tolerance) {
