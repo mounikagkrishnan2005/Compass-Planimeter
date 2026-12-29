@@ -69,7 +69,10 @@
 
     getEffectiveTargetArea(node, fallbackArea) {
       const base = node && node.targetArea ? node.targetArea : fallbackArea;
-      return this.phase === "EXPANSION" ? base + 2.0 : base;
+      if (node && node.completed) return base;
+      if (this.phase === "EXPANSION") return base + 2.0;
+      if (this.phase === "CONTRACTION") return Math.max(4.0, base - 2.0);
+      return base;
     },
 
     getDeclinationAt(px, py) {
