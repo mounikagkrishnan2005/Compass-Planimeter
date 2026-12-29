@@ -5,31 +5,80 @@
     points: [],
     isClosed: false,
     measuredArea: 0,
+    lastError: "",
 
     reset() {
       this.points = [];
       this.isClosed = false;
       this.measuredArea = 0;
+      this.lastError = "";
+    },
+
+    segmentsIntersect(a1, a2, b1, b2) {
+      const ccw = (p1, p2, p3) =>
+        (p3.y - p1.y) * (p2.x - p1.x) > (p2.y - p1.y) * (p3.x - p1.x);
+      return (
+        ccw(a1, b1, b2) !== ccw(a2, b1, b2) && ccw(a1, a2, b1) !== ccw(a1, a2, b2)
+      );
+    },
+
+    wouldSelfIntersect(nextPt) {
+      const n = this.points.length;
+      if (n < 3) return false;
+      const lastPt = this.points[n - 1];
+      // Check against all non-adjacent prior segments
+      for (let i = 0; i < n - 2; i++) {
+        if (this.segmentsIntersect(lastPt, nextPt, this.points[i], this.points[i + 1])) {
+          return true;
+        }
+      }
+      return false;
     },
 
     addPoint(x, y) {
-      if (this.isClosed) return { closed: false, selfIntersected: false };
+      if (this.isClosed) return { closed: false, valid: false };
+      this.lastError = "";
 
-      if (this.points.length >= 3) {
-        const start = this.points[0];
-        if (Math.hypot(x - start.x, y - start.y) <= CP.CONFIG.SNAP_DISTANCE) {
-          this.isClosed = true;
-          this.recalculateArea();
-          return { closed: true, selfIntersected: false };
+      const last = this.points[this.points.length - 1];
+      if (last) {
+        const dx = Math.abs(x - last.x);
+        const dy = Math.abs(y - last.y);
+
+        // Ignore duplicate point
+        if (dx < 2 && dy < 2) {
+          return { closed: false, valid: true };
+        }
+
+        // Prevent invalid diagonal movement along grid edges
+        if (dx > 4 && dy > 4) {
+          this.lastError = "Diagonal tracing not allowed! Move along grid edges.";
+          return { closed: false, valid: false };
+        }
+
+        // Check if returning to starting position to close the boundary
+        if (this.points.length >= 3) {
+          const start = this.points[0];
+          if (Math.hypot(x - start.x, y - start.y) <= CP.CONFIG.SNAP_DISTANCE) {
+            if (this.wouldSelfIntersect(start)) {
+              this.lastError = "Cannot close: boundary would self-intersect!";
+              return { closed: false, valid: false };
+            }
+            this.isClosed = true;
+            this.recalculateArea();
+            return { closed: true, valid: true };
+          }
+        }
+
+        // Prevent unintended boundary self-intersection
+        if (this.wouldSelfIntersect({ x, y })) {
+          this.lastError = "Invalid move: boundary self-intersection!";
+          return { closed: false, valid: false };
         }
       }
 
-      const last = this.points[this.points.length - 1];
-      if (!last || Math.hypot(x - last.x, y - last.y) > 2) {
-        this.points.push({ x, y });
-        this.recalculateArea();
-      }
-      return { closed: false, selfIntersected: false };
+      this.points.push({ x, y });
+      this.recalculateArea();
+      return { closed: false, valid: true };
     },
 
     recalculateArea() {
@@ -38,7 +87,6 @@
         return;
       }
 
-      // Shoelace formula in pixel^2, converted to grid units^2
       let sum = 0;
       const n = this.points.length;
       for (let i = 0; i < n; i++) {
@@ -68,8 +116,8 @@
       if (this.points.length === 0) return;
 
       ctx.save();
-      ctx.strokeStyle = this.isClosed ? "#2d6a4f" : "#2b2118";
-      ctx.lineWidth = 2.5;
+      ctx.strokeStyle = this.isClosed ? "#2d6a4f" : "#b8860b";
+      ctx.lineWidth = 3;
       ctx.beginPath();
       ctx.moveTo(this.points[0].x, this.points[0].y);
       for (let i = 1; i < this.points.length; i++) {
@@ -82,11 +130,37 @@
       }
       ctx.stroke();
 
+      // Directional arrowhead indicators along each segment
+      const segCount = this.isClosed ? this.points.length : this.points.length - 1;
+      for (let i = 0; i < segCount; i++) {
+        const p1 = this.points[i];
+        const p2 = this.points[(i + 1) % this.points.length];
+        const mx = (p1.x + p2.x) * 0.5;
+        const my = (p1.y + p2.y) * 0.5;
+        const angle = Math.atan2(p2.y - p1.y, p2.x - p1.x);
+
+        ctx.save();
+        ctx.translate(mx, my);
+        ctx.rotate(angle);
+        ctx.fillStyle = this.isClosed ? "#1b4332" : "#2b2118";
+        ctx.beginPath();
+        ctx.moveTo(5, 0);
+        ctx.lineTo(-4, -4);
+        ctx.lineTo(-4, 4);
+        ctx.closePath();
+        ctx.fill();
+        ctx.restore();
+      }
+
       // Start vertex marker
-      ctx.fillStyle = "#b8860b";
+      ctx.fillStyle = "#2d6a4f";
       ctx.beginPath();
-      ctx.arc(this.points[0].x, this.points[0].y, 5, 0, Math.PI * 2);
+      ctx.arc(this.points[0].x, this.points[0].y, 6, 0, Math.PI * 2);
       ctx.fill();
+      ctx.strokeStyle = "#f4ebd9";
+      ctx.lineWidth = 1.5;
+      ctx.stroke();
+
       ctx.restore();
     }
   };
