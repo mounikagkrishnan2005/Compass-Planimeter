@@ -15,6 +15,10 @@
   if (btnReset) {
     btnReset.addEventListener("click", () => loadLevel(CP.STATE.currentLevelIndex));
   }
+  const btnNext = document.getElementById("btn-next");
+  if (btnNext) {
+    btnNext.addEventListener("click", () => loadLevel(CP.STATE.currentLevelIndex + 1));
+  }
 
   let lastTime = performance.now();
 
