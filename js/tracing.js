@@ -135,6 +135,24 @@
       return { valid: true, reason: "Valid closed territory!" };
     },
 
+    countEnclosedGridCells() {
+      if (this.points.length < 3) return 0;
+      const counted = new Set();
+      const s = CP.CONFIG.GRID_SIZE;
+      for (let row = 0; row < CP.Grid.rows; row++) {
+        for (let col = 0; col < CP.Grid.cols; col++) {
+          const key = `${col},${row}`;
+          if (counted.has(key)) continue;
+          const cx = col * s + s * 0.5;
+          const cy = row * s + s * 0.5;
+          if (this.isPointInside(cx, cy)) {
+            counted.add(key);
+          }
+        }
+      }
+      return counted.size;
+    },
+
     recalculateArea() {
       if (this.points.length < 3) {
         this.measuredArea = 0;
@@ -151,6 +169,7 @@
       const rawGridArea = Math.abs(sum) / 2 / (CP.CONFIG.GRID_SIZE * CP.CONFIG.GRID_SIZE);
       const thermalScale = CP.Environment.getThermalScaleFactor();
       this.measuredArea = rawGridArea * thermalScale;
+      this.enclosedCellCount = this.countEnclosedGridCells();
     },
 
     isPointInside(px, py) {
