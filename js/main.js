@@ -13,7 +13,6 @@
   const statusBanner = document.getElementById("status-banner");
 
   let lastTime = performance.now();
-  const keysPressed = new Set();
 
   function loadLevel(index) {
     const level = CP.LEVELS[index % CP.LEVELS.length];
@@ -68,74 +67,11 @@
     statusBanner.classList.remove("hidden");
   }
 
-  function getCanvasCoords(e) {
-    const rect = canvas.getBoundingClientRect();
-    const scaleX = CP.CONFIG.CANVAS_WIDTH / rect.width;
-    const scaleY = CP.CONFIG.CANVAS_HEIGHT / rect.height;
-    return {
-      x: Math.max(0, Math.min(CP.CONFIG.CANVAS_WIDTH, (e.clientX - rect.left) * scaleX)),
-      y: Math.max(0, Math.min(CP.CONFIG.CANVAS_HEIGHT, (e.clientY - rect.top) * scaleY))
-    };
-  }
-
-  canvas.addEventListener("mousedown", (e) => {
-    if (CP.STATE.gameState !== "PLAYING") return;
-
-    const pos = getCanvasCoords(e);
-    const snapped = e.shiftKey ? pos : CP.Grid.snapToVertex(pos.x, pos.y);
-
-    if (e.button === 0) {
-      if (!CP.Planimeter.pole) {
-        CP.Planimeter.setPole(snapped.x, snapped.y);
-      } else {
-        const moveRes = CP.Planimeter.moveWheel(snapped.x, snapped.y);
-        if (!moveRes.valid) {
-          triggerEndState("LOST", `${moveRes.reason} Press R to retry.`);
-          return;
-        }
-        if (!CP.Planimeter.isClamped) {
-          const traceRes = CP.Tracing.addPoint(CP.Planimeter.wheel.x, CP.Planimeter.wheel.y);
-          if (traceRes.closed) {
-            evaluateClaim();
-          }
-        }
-      }
-    } else if (e.button === 2) {
-      CP.Planimeter.toggleClamp();
-    }
-  });
-
-  canvas.addEventListener("contextmenu", (e) => e.preventDefault());
-
-  window.addEventListener("keydown", (e) => {
-    const key = e.key.toLowerCase();
-    keysPressed.add(key);
-
-    if (key === "[") {
-      CP.Environment.adjustVernier(-CP.CONFIG.VERNIER_STEP_C);
-      CP.Tracing.recalculateArea();
-    } else if (key === "]") {
-      CP.Environment.adjustVernier(CP.CONFIG.VERNIER_STEP_C);
-      CP.Tracing.recalculateArea();
-    } else if (key === " ") {
-      e.preventDefault();
-      CP.Planimeter.lockAzimuth();
-    } else if (key === "r") {
-      loadLevel(CP.STATE.currentLevelIndex);
-    } else if (key === "n" && CP.STATE.gameState === "WON") {
-      loadLevel(CP.STATE.currentLevelIndex + 1);
-    } else if (key === "tab") {
-      e.preventDefault();
-      CP.STATE.showDeclinationOverlay = !CP.STATE.showDeclinationOverlay;
-    }
-  });
-
-  window.addEventListener("keyup", (e) => {
-    const key = e.key.toLowerCase();
-    keysPressed.delete(key);
-    if (["w", "a", "s", "d", "arrowup", "arrowdown", "arrowleft", "arrowright"].includes(key)) {
-      CP.Planimeter.snapWheelToGrid();
-    }
+  CP.Input.init(canvas, {
+    onEvaluateClaim: evaluateClaim,
+    onEndState: triggerEndState,
+    onResetLevel: () => loadLevel(CP.STATE.currentLevelIndex),
+    onNextLevel: () => loadLevel(CP.STATE.currentLevelIndex + 1)
   });
 
   function updateHUD() {
@@ -149,19 +85,7 @@
   function update(dt) {
     if (CP.STATE.gameState !== "PLAYING") return;
 
-    let dx = 0;
-    let dy = 0;
-    if (keysPressed.has("w") || keysPressed.has("arrowup")) dy -= 1;
-    if (keysPressed.has("s") || keysPressed.has("arrowdown")) dy += 1;
-    if (keysPressed.has("a") || keysPressed.has("arrowleft")) dx -= 1;
-    if (keysPressed.has("d") || keysPressed.has("arrowright")) dx += 1;
-
-    if (dx !== 0 || dy !== 0) {
-      const len = Math.hypot(dx, dy);
-      CP.Planimeter.moveBy(dx / len, dy / len, dt);
-    }
-    if (keysPressed.has("q")) CP.Planimeter.rotateBy(-1, dt);
-    if (keysPressed.has("e")) CP.Planimeter.rotateBy(1, dt);
+    CP.Input.update(dt);
 
     CP.STATE.elapsedTime += dt;
     CP.Environment.update(dt, CP.STATE.elapsedTime);
