@@ -34,13 +34,15 @@
   function evaluateClaim() {
     const validation = CP.Tracing.validateBoundary();
     if (!validation.valid) {
-      triggerEndState("LOST", `${validation.reason} Press R to retry.`);
+      statusBanner.textContent = `${validation.reason} (Backspace: Undo | Esc: Redraw)`;
+      statusBanner.classList.remove("hidden");
       return;
     }
 
     const level = CP.LEVELS[CP.STATE.currentLevelIndex];
     CP.Grid.updateEnclosedCells((x, y) => CP.Tracing.isPointInside(x, y));
-    const diff = Math.abs(CP.Tracing.measuredArea - level.targetArea);
+    const measured = CP.Tracing.measuredArea;
+    const diff = measured - level.targetArea;
 
     const allHarborsIncluded = CP.Grid.harbors.every((h) => {
       const p = CP.Grid.gridToPixel(h.gx, h.gy);
@@ -53,16 +55,19 @@
     });
 
     if (!allHarborsIncluded) {
-      triggerEndState("LOST", "Claim Failed: Missing required Harbor Node! Press R to retry.");
+      statusBanner.textContent = "Claim Incomplete: Missing required Harbor Node! (Esc to Redraw)";
+      statusBanner.classList.remove("hidden");
     } else if (anyBuoyIncluded) {
-      triggerEndState("LOST", "Claim Failed: Contested Buoy enclosed! Press R to retry.");
+      statusBanner.textContent = "Claim Invalid: Contested Buoy enclosed! (Esc to Redraw)";
+      statusBanner.classList.remove("hidden");
     } else if (diff > level.tolerance) {
-      triggerEndState(
-        "LOST",
-        `Tolerance Exceeded (${CP.Tracing.measuredArea.toFixed(2)} vs ${level.targetArea.toFixed(2)}). Press R to retry.`
-      );
+      statusBanner.textContent = `Area Too Large (${measured.toFixed(2)} vs ${level.targetArea.toFixed(2)} sq). Press Esc to Redraw.`;
+      statusBanner.classList.remove("hidden");
+    } else if (diff < -level.tolerance) {
+      statusBanner.textContent = `Area Too Small (${measured.toFixed(2)} vs ${level.targetArea.toFixed(2)} sq). Press Esc to Redraw.`;
+      statusBanner.classList.remove("hidden");
     } else {
-      triggerEndState("WON", "Chart Surveyed! Press N for Next Chart or R to Replay.");
+      triggerEndState("WON", "Area Exact! Chart Surveyed! Press N for Next Chart or R to Replay.");
     }
   }
 
