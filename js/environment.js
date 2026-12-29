@@ -100,6 +100,13 @@
       return base;
     },
 
+    isStormAtPixel(px, py) {
+      return this.storms.some(
+        (storm) =>
+          storm.remainingDuration > 0 && Math.hypot(px - storm.x, py - storm.y) <= storm.radius
+      );
+    },
+
     getDeclinationAt(px, py) {
       let totalDeg = 0;
       this.storms.forEach((storm) => {

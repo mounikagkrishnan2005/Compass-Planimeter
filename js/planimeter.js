@@ -63,8 +63,11 @@
         Math.min(CP.CONFIG.CANVAS_HEIGHT - CP.CONFIG.GRID_SIZE, this.wheel.y + dy * step)
       );
 
-      // Prevent entering prohibited Reef regions
-      if (CP.Grid.isReefAtPixel(nextX, nextY)) {
+      // Prevent entering prohibited Reef or active Storm regions (unless Azimuth Locked)
+      if (
+        CP.Grid.isReefAtPixel(nextX, nextY) ||
+        (!this.azimuthLocked && CP.Environment.isStormAtPixel(nextX, nextY))
+      ) {
         return;
       }
 
@@ -94,7 +97,10 @@
         Math.min(CP.CONFIG.CANVAS_HEIGHT - CP.CONFIG.GRID_SIZE, this.position.y + Math.sin(nextAngle) * dist)
       );
 
-      if (!CP.Grid.isReefAtPixel(nextX, nextY)) {
+      if (
+        !CP.Grid.isReefAtPixel(nextX, nextY) &&
+        (this.azimuthLocked || !CP.Environment.isStormAtPixel(nextX, nextY))
+      ) {
         this.rotationAngle = nextAngle;
         this.wheel.x = nextX;
         this.wheel.y = nextY;
@@ -133,6 +139,9 @@
 
       if (!this.isClamped && CP.Grid.isReefAtPixel(this.wheel.x, this.wheel.y)) {
         return { valid: false, reason: "Instrument fouled on a Reef!" };
+      }
+      if (!this.azimuthLocked && CP.Environment.isStormAtPixel(this.wheel.x, this.wheel.y)) {
+        return { valid: false, reason: "Blocked by Declination Storm! Lock Azimuth (F) or route around." };
       }
       return { valid: true };
     },
