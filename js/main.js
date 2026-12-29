@@ -2,7 +2,7 @@
   "use strict";
 
   const canvas = document.getElementById("game-canvas");
-  const ctx = canvas.getContext("2d");
+  CP.Renderer.init(canvas);
 
   const hudLevel = document.getElementById("hud-level");
   const hudTargetArea = document.getElementById("hud-target-area");
@@ -68,11 +68,11 @@
 
   function getCanvasCoords(e) {
     const rect = canvas.getBoundingClientRect();
-    const scaleX = canvas.width / rect.width;
-    const scaleY = canvas.height / rect.height;
+    const scaleX = CP.CONFIG.CANVAS_WIDTH / rect.width;
+    const scaleY = CP.CONFIG.CANVAS_HEIGHT / rect.height;
     return {
-      x: (e.clientX - rect.left) * scaleX,
-      y: (e.clientY - rect.top) * scaleY
+      x: Math.max(0, Math.min(CP.CONFIG.CANVAS_WIDTH, (e.clientX - rect.left) * scaleX)),
+      y: Math.max(0, Math.min(CP.CONFIG.CANVAS_HEIGHT, (e.clientY - rect.top) * scaleY))
     };
   }
 
@@ -134,26 +134,27 @@
     hudPins.textContent = `${CP.Planimeter.brassPins}${CP.Planimeter.azimuthLocked ? " (LOCKED)" : ""}`;
   }
 
+  function update(dt) {
+    if (CP.STATE.gameState !== "PLAYING") return;
+
+    CP.STATE.elapsedTime += dt;
+    CP.Environment.update(dt, CP.STATE.elapsedTime);
+    if (CP.Tracing.points.length >= 3) {
+      CP.Tracing.recalculateArea();
+    }
+  }
+
+  function render() {
+    CP.Renderer.renderAll();
+    updateHUD();
+  }
+
   function gameLoop(now) {
     const dt = Math.min(0.05, (now - lastTime) / 1000);
     lastTime = now;
 
-    if (CP.STATE.gameState === "PLAYING") {
-      CP.STATE.elapsedTime += dt;
-      CP.Environment.update(dt, CP.STATE.elapsedTime);
-      if (CP.Tracing.points.length >= 3) {
-        CP.Tracing.recalculateArea();
-      }
-    }
-
-    ctx.clearRect(0, 0, canvas.width, canvas.height);
-    CP.Grid.render(ctx);
-    if (CP.STATE.showDeclinationOverlay) {
-      CP.Environment.render(ctx);
-    }
-    CP.Tracing.render(ctx);
-    CP.Planimeter.render(ctx);
-    updateHUD();
+    update(dt);
+    render();
 
     requestAnimationFrame(gameLoop);
   }
