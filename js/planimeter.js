@@ -49,6 +49,66 @@
       }
     },
 
+    moveBy(dx, dy, dt) {
+      if (!this.position) {
+        this.setPole(this.wheel.x, this.wheel.y);
+      }
+      const step = this.movementSpeed * dt;
+      const nextX = Math.max(
+        CP.CONFIG.GRID_SIZE,
+        Math.min(CP.CONFIG.CANVAS_WIDTH - CP.CONFIG.GRID_SIZE, this.wheel.x + dx * step)
+      );
+      const nextY = Math.max(
+        CP.CONFIG.GRID_SIZE,
+        Math.min(CP.CONFIG.CANVAS_HEIGHT - CP.CONFIG.GRID_SIZE, this.wheel.y + dy * step)
+      );
+
+      // Prevent entering prohibited Reef regions
+      if (CP.Grid.isReefAtPixel(nextX, nextY)) {
+        return;
+      }
+
+      this.wheel.x = nextX;
+      this.wheel.y = nextY;
+      this.rotationAngle = Math.atan2(this.wheel.y - this.position.y, this.wheel.x - this.position.x);
+      this.measuredArea = CP.Tracing.measuredArea;
+    },
+
+    rotateBy(dir, dt) {
+      if (!this.position) return;
+      const angularSpeed = 2.2; // radians per second
+      const dist = Math.max(
+        CP.CONFIG.MIN_ARM_RADIUS,
+        Math.min(
+          CP.CONFIG.MAX_ARM_RADIUS,
+          Math.hypot(this.wheel.x - this.position.x, this.wheel.y - this.position.y)
+        )
+      );
+      const nextAngle = this.rotationAngle + dir * angularSpeed * dt;
+      const nextX = Math.max(
+        CP.CONFIG.GRID_SIZE,
+        Math.min(CP.CONFIG.CANVAS_WIDTH - CP.CONFIG.GRID_SIZE, this.position.x + Math.cos(nextAngle) * dist)
+      );
+      const nextY = Math.max(
+        CP.CONFIG.GRID_SIZE,
+        Math.min(CP.CONFIG.CANVAS_HEIGHT - CP.CONFIG.GRID_SIZE, this.position.y + Math.sin(nextAngle) * dist)
+      );
+
+      if (!CP.Grid.isReefAtPixel(nextX, nextY)) {
+        this.rotationAngle = nextAngle;
+        this.wheel.x = nextX;
+        this.wheel.y = nextY;
+      }
+    },
+
+    snapWheelToGrid() {
+      const snapped = CP.Grid.snapToVertex(this.wheel.x, this.wheel.y);
+      if (!CP.Grid.isReefAtPixel(snapped.x, snapped.y)) {
+        this.wheel.x = snapped.x;
+        this.wheel.y = snapped.y;
+      }
+    },
+
     moveWheel(targetX, targetY) {
       if (!this.position) return { valid: true };
 

@@ -13,6 +13,7 @@
   const statusBanner = document.getElementById("status-banner");
 
   let lastTime = performance.now();
+  const keysPressed = new Set();
 
   function loadLevel(index) {
     const level = CP.LEVELS[index % CP.LEVELS.length];
@@ -108,10 +109,12 @@
 
   window.addEventListener("keydown", (e) => {
     const key = e.key.toLowerCase();
-    if (key === "q") {
+    keysPressed.add(key);
+
+    if (key === "[") {
       CP.Environment.adjustVernier(-CP.CONFIG.VERNIER_STEP_C);
       CP.Tracing.recalculateArea();
-    } else if (key === "e") {
+    } else if (key === "]") {
       CP.Environment.adjustVernier(CP.CONFIG.VERNIER_STEP_C);
       CP.Tracing.recalculateArea();
     } else if (key === " ") {
@@ -127,6 +130,14 @@
     }
   });
 
+  window.addEventListener("keyup", (e) => {
+    const key = e.key.toLowerCase();
+    keysPressed.delete(key);
+    if (["w", "a", "s", "d", "arrowup", "arrowdown", "arrowleft", "arrowright"].includes(key)) {
+      CP.Planimeter.snapWheelToGrid();
+    }
+  });
+
   function updateHUD() {
     const scale = CP.Environment.getThermalScaleFactor();
     hudMeasuredArea.textContent = `${CP.Tracing.measuredArea.toFixed(2)} sq`;
@@ -137,6 +148,20 @@
 
   function update(dt) {
     if (CP.STATE.gameState !== "PLAYING") return;
+
+    let dx = 0;
+    let dy = 0;
+    if (keysPressed.has("w") || keysPressed.has("arrowup")) dy -= 1;
+    if (keysPressed.has("s") || keysPressed.has("arrowdown")) dy += 1;
+    if (keysPressed.has("a") || keysPressed.has("arrowleft")) dx -= 1;
+    if (keysPressed.has("d") || keysPressed.has("arrowright")) dx += 1;
+
+    if (dx !== 0 || dy !== 0) {
+      const len = Math.hypot(dx, dy);
+      CP.Planimeter.moveBy(dx / len, dy / len, dt);
+    }
+    if (keysPressed.has("q")) CP.Planimeter.rotateBy(-1, dt);
+    if (keysPressed.has("e")) CP.Planimeter.rotateBy(1, dt);
 
     CP.STATE.elapsedTime += dt;
     CP.Environment.update(dt, CP.STATE.elapsedTime);
